@@ -11,7 +11,7 @@ import { generateAuthenticationOptions, generateRegistrationOptions, verifyAuthe
 import { AuthenticatorTransport } from '@simplewebauthn/types';
 import { emptyResponse, internalServerErrorResponse, respond } from '../utils/responses';
 import { resolveUserPermissions } from '../services/authz';
-import { publishDiscordMessage } from '../utils/discordNotify';
+import { publishDiscordMessage, escapeDiscordMarkdown } from '../utils/discordNotify';
 
 const LoginRequestSchema = z.object({
   email: z.string().email('Invalid email format'),
@@ -262,7 +262,7 @@ export const register = async (event: APIGatewayProxyEvent, prisma: PrismaClient
         embeds: [
           {
             title: 'New user registered',
-            description: `[${user.alias}](${profileUrl})`,
+            description: `[${escapeDiscordMarkdown(user.alias)}](${profileUrl})`,
             color: 0x57f287, // green
           },
         ],

@@ -6,7 +6,7 @@ import { extractAndProcessPack } from './utils/pack-processor';
 import { Simfile } from './utils/simfile/calc-hash';
 import { getDatabaseUrl } from './utils/secrets';
 import { deleteS3Object, uploadImageToS3, generateAndUploadBannerVariantSet } from './utils/s3';
-import { publishDiscordMessage } from './utils/discordNotify';
+import { publishDiscordMessage, escapeDiscordMarkdown } from './utils/discordNotify';
 
 // Environment/config
 const SIMFILE_CONCURRENCY_LIMIT = parseInt(process.env.SIMFILE_CONCURRENCY_LIMIT || '3', 10);
@@ -186,7 +186,7 @@ async function processSimfile(analysis: any, packId: number, uploadFileName: str
     const baseKey = `simfiles/${sanitizedUploadFileName}/${sanitizedFolderName}/banner`;
     const key = `${baseKey}.${simfileData.bannerImage.extension}`;
     bannerUrl = await uploadImageToS3(simfileData.bannerImage.data, key, simfileData.bannerImage.mimeType);
-    
+
     // Generate optimized variants (AVIF, WebP, JPEG in multiple sizes)
     try {
       bannerVariants = await generateAndUploadBannerVariantSet(simfileData.bannerImage.data, baseKey);
@@ -325,7 +325,7 @@ export const handler: S3Handler = async (event: S3Event) => {
           embeds: [
             {
               title: 'Pack processed',
-              description: `[${pack.name}](${packUrl}) is now available`,
+              description: `[${escapeDiscordMarkdown(pack.name)}](${packUrl}) is now available`,
               color: 0x57f287, // green
             },
           ],

@@ -7,7 +7,7 @@ import { internalServerErrorResponse, respond } from '../utils/responses';
 import { assetS3UrlToCloudFrontUrl } from '../utils/s3';
 import { getUserPreferredLeaderboardIds, setUserPreferredLeaderboards, UpdatePreferredLeaderboardsSchema } from '../services/userPreferredLeaderboards';
 import { getUserTrophies, updateTrophyDisplayOrder } from '../services/trophies';
-import { publishDiscordMessage } from '../utils/discordNotify';
+import { publishDiscordMessage, escapeDiscordMarkdown } from '../utils/discordNotify';
 import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { SESClient, SendEmailCommand } from '@aws-sdk/client-ses';
 import { resolveChartBanner } from '../utils/chart-banner';
@@ -702,11 +702,11 @@ export const updateProfile = async (event: AuthenticatedEvent, prisma: PrismaCli
           embeds: [
             {
               title: 'User alias changed',
-              description: `~~${currentUser.alias}~~ → [${updatedUser.alias}](${profileUrl})`,
+              description: `~~${escapeDiscordMarkdown(currentUser.alias)}~~ → [${escapeDiscordMarkdown(updatedUser.alias)}](${profileUrl})`,
               color: 0xfee75c, // yellow
               fields: [
-                { name: 'Old', value: currentUser.alias, inline: true },
-                { name: 'New', value: updatedUser.alias, inline: true },
+                { name: 'Old', value: escapeDiscordMarkdown(currentUser.alias), inline: true },
+                { name: 'New', value: escapeDiscordMarkdown(updatedUser.alias), inline: true },
               ],
             },
           ],
@@ -946,11 +946,11 @@ export const banUser = async (event: AuthenticatedEvent, prisma: PrismaClient): 
         embeds: [
           {
             title: 'User banned',
-            description: `[${user.alias}](${profileUrl}) has been banned`,
+            description: `[${escapeDiscordMarkdown(user.alias)}](${profileUrl}) has been banned`,
             color: 0xed4245, // red
             fields: [
               { name: 'Data Deleted', value: deleteData ? 'Yes' : 'No', inline: true },
-              { name: 'Admin', value: event.user?.alias || 'System', inline: true },
+              { name: 'Admin', value: escapeDiscordMarkdown(event.user?.alias || 'System'), inline: true },
             ],
           },
         ],
