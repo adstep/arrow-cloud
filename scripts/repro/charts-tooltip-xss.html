@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<!--
+  Local Playwright-driven repro for the ChartsPage tooltip DOM XSS.
+  Two modes via ?mode=before|after.  The malicious pack.name triggers
+  window.__XSS_FIRED = true via an attribute-breakout onerror handler.
+  Asserts the canary stays false on /after.
+-->
+<html>
+  <head><meta charset="utf-8" /><title>tooltip xss repro</title></head>
+  <body>
+    <button id="hover-target">click me</button>
+    <script>
+      window.__XSS_FIRED = false;
+      const params = new URLSearchParams(location.search);
+      const mode = params.get('mode') || 'before';
+
+      const pack = {
+        name: 'x" onerror="window.__XSS_FIRED = true" data-pwn="',
+        bannerUrl: 'http://example.invalid/missing.png',
+      };
+
+      const target = document.getElementById('hover-target');
+      target.addEventListener('click', () => {
+        const tooltip = document.createElement('div');
+        tooltip.id = 'tt';
+        tooltip.className = 'fixed z-50 pointer-events-none pack-tooltip';
+
+        if (mode === 'before') {
+          tooltip.innerHTML =
+            '<div class="p-2">' +
+              '<img src="' + pack.bannerUrl + '" alt="' + pack.name + '" />' +
+            '</div>';
+        } else {
+          const inner = document.createElement('div');
+          inner.className = 'p-2';
+          const img = document.createElement('img');
+          img.src = pack.bannerUrl;
+          img.alt = pack.name;
+          inner.appendChild(img);
+          tooltip.appendChild(inner);
+        }
+
+        document.body.appendChild(tooltip);
+      });
+    </script>
+  </body>
+</html>
