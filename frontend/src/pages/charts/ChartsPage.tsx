@@ -91,13 +91,31 @@ const ChartRow: React.FC<ChartRowProps> = ({ chart, onClick }) => {
                   }}
                   onMouseEnter={(e) => {
                     if (pack.bannerUrl) {
+                      // Only render the banner if the URL uses an http(s) scheme.
+                      // Anything else (javascript:, data:, etc.) is dropped silently.
+                      const trimmedUrl = pack.bannerUrl.trim();
+                      const lowerUrl = trimmedUrl.toLowerCase();
+                      if (!lowerUrl.startsWith('http://') && !lowerUrl.startsWith('https://')) {
+                        return;
+                      }
+
+                      // Build the tooltip via DOM APIs (not innerHTML) so that
+                      // attacker-controlled pack.name / pack.bannerUrl values
+                      // are treated as text/attribute data, not parsed as HTML.
                       const tooltip = document.createElement('div');
                       tooltip.className = 'fixed z-50 pointer-events-none pack-tooltip';
-                      tooltip.innerHTML = `
-                        <div class="bg-base-100 border border-base-300 rounded-lg shadow-lg p-2">
-                          <img src="${pack.bannerUrl}" alt="${pack.name}" class="w-32 h-12 object-cover rounded" style="aspect-ratio: 2.56" />
-                        </div>
-                      `;
+
+                      const inner = document.createElement('div');
+                      inner.className = 'bg-base-100 border border-base-300 rounded-lg shadow-lg p-2';
+
+                      const img = document.createElement('img');
+                      img.src = trimmedUrl;
+                      img.alt = pack.name;
+                      img.className = 'w-32 h-12 object-cover rounded';
+                      img.style.aspectRatio = '2.56';
+
+                      inner.appendChild(img);
+                      tooltip.appendChild(inner);
                       document.body.appendChild(tooltip);
 
                       const updatePosition = (e: MouseEvent) => {
